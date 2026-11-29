@@ -12,7 +12,6 @@ import {
 const hotelSearchInclude = {
   images: { where: { isPrimary: true }, take: 1 },
   amenities: { include: { amenity: true } },
-  roomTypes: { where: { isActive: true } },
   resources: {
     where: { lifecycleStatus: 'ACTIVE', isBookable: true, marketplaceVisibility: 'PUBLIC' },
     select: { id: true, pricePerNight: true },
@@ -63,8 +62,6 @@ export class SearchService {
                 .filter((p): p is number => p !== null && p > 0);
               return prices.length > 0 ? Math.min(...prices) : null;
             })()
-          : hotel.roomTypes && hotel.roomTypes.length > 0
-          ? Math.min(...hotel.roomTypes.map((r) => Number(r.pricePerNight)))
           : null,
       availableRooms,
       checkIn,
@@ -150,7 +147,14 @@ export class SearchService {
       const priceFilter: Prisma.DecimalFilter = {};
       if (dto.minPrice !== undefined) priceFilter.gte = dto.minPrice;
       if (dto.maxPrice !== undefined) priceFilter.lte = dto.maxPrice;
-      where.roomTypes = { some: { pricePerNight: priceFilter, isActive: true } };
+      where.resources = {
+        some: {
+          pricePerNight: priceFilter,
+          lifecycleStatus: 'ACTIVE',
+          isBookable: true,
+          marketplaceVisibility: 'PUBLIC',
+        },
+      };
     }
 
     const hotels = await this.prisma.hotel.findMany({
@@ -180,7 +184,7 @@ export class SearchService {
                 checkIn: dto.checkIn!, checkOut: dto.checkOut!, guests,
               });
               return {
-                roomTypeId:     r.id,
+                resourceId:     r.id,
                 name:           '',
                 bedType:        '',
                 capacity:       1,
@@ -257,7 +261,6 @@ export class SearchService {
     const detailInclude = {
       images: true,
       amenities: { include: { amenity: true } },
-      roomTypes: { where: { isActive: true } },
       // Include resources with their images and category
       resources: {
         where: {
@@ -299,7 +302,6 @@ export class SearchService {
 
     const guestCount = guests ?? 1;
     let nights: number | null = null;
-    let roomTypes: RoomAvailability[];
 
     if (checkIn && checkOut) {
       const checkInDate = new Date(checkIn);
@@ -309,13 +311,7 @@ export class SearchService {
       );
     }
 
-    // roomTypes array is empty — all bookable inventory is now in resources
-    roomTypes = [];
-
-    // Map resources to the same RoomAvailability shape so the frontend
-    // can render them in the same list (with their photos).
-    // Resources don't have an InventoryDay model yet — show them as
-    // available with no price (0) until rate plans are wired up.
+    // Map resources to the RoomAvailability shape.
     type ResourceWithImages = typeof hotel.resources[number];
     const resourceRooms: RoomAvailability[] = await Promise.all(
       (hotel.resources as ResourceWithImages[]).map(async (r) => {
@@ -327,7 +323,7 @@ export class SearchService {
           available = avail.available;
         }
         return {
-          roomTypeId: r.id,
+          resourceId: r.id,
           name: r.name,
           bedType: r.attributes && typeof r.attributes === 'object' && 'bedConfiguration' in (r.attributes as object)
             ? String((r.attributes as Record<string, unknown>)['bedConfiguration'])
@@ -353,7 +349,7 @@ export class SearchService {
 
     const base = this.mapHotel(
       hotelForMap,
-      [...roomTypes, ...resourceRooms],
+      resourceRooms,
       checkIn ?? null,
       checkOut ?? null,
       nights,

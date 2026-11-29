@@ -195,27 +195,6 @@ export class InventoryService {
     return days.map((d) => ({ date: d, available: !occupiedDates.has(d) }));
   }
 
-  /** Mark resource as held by a booking (no-op in new model — booking record is the hold). */
-  async holdInventory(_resourceId: string, _checkIn: Date, _checkOut: Date): Promise<void> {
-    // No-op: the Booking record itself in HELD status acts as the hold.
-    // Keeping this method so callers compiled before the refactor don't break.
-  }
-
-  /** Release a hold (no-op — booking status change is the release). */
-  async releaseHold(_resourceId: string, _checkIn: Date, _checkOut: Date): Promise<void> {
-    // No-op: status change handles this.
-  }
-
-  /** Mark a booking as confirmed in inventory (no-op). */
-  async confirmBooking(_resourceId: string, _checkIn: Date, _checkOut: Date): Promise<void> {
-    // No-op: booking status CONFIRMED is the confirmation.
-  }
-
-  /** Release a booking from inventory (no-op — status change handles it). */
-  async releaseBooking(_resourceId: string, _checkIn: Date, _checkOut: Date): Promise<void> {
-    // No-op.
-  }
-
   /**
    * Create an availability block for a resource.
    * Used by the dashboard to block dates for maintenance/closure.

@@ -8,7 +8,6 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { UsersModule } from './users/users.module.js';
 import { HotelsModule } from './hotels/hotels.module.js';
-import { RoomsModule } from './rooms/rooms.module.js';
 import { InventoryModule } from './inventory/inventory.module.js';
 import { SearchModule } from './search/search.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
@@ -59,7 +58,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     UsersModule,
     HotelsModule,
-    RoomsModule,
     InventoryModule,
     SearchModule,
     BookingsModule,

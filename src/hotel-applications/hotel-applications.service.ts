@@ -138,7 +138,6 @@ export class HotelApplicationsService {
       sizeSqm?: number;
       bathroomType?: string;
     }>) ?? [];
-
     const slug = generateSlug(application.name);
 
     const [, hotel] = await this.prisma.$transaction([
@@ -152,7 +151,7 @@ export class HotelApplicationsService {
           reviewedAt: new Date(),
         },
       }),
-      // 2. Create hotel
+      // 2. Create hotel (without legacy roomTypes)
       this.prisma.hotel.create({
         data: {
           ownerId: application.ownerId,
@@ -187,18 +186,6 @@ export class HotelApplicationsService {
               label: doc.label ?? null,
             })),
           },
-          roomTypes: {
-            create: rooms.map(room => ({
-              name: room.name,
-              bedType: room.bedType,
-              capacity: room.capacity,
-              pricePerNight: room.pricePerNight,
-              totalRooms: room.totalRooms,
-              description: room.description ?? null,
-              sizeSqm: room.sizeSqm ?? null,
-              isActive: true,
-            })),
-          },
         },
       }),
       // 3. Ensure user role is HOTEL_OWNER
@@ -218,6 +205,71 @@ export class HotelApplicationsService {
         reviewedAt: new Date(),
       },
     });
+
+    // If the application included room details (collected during onboarding),
+    // convert them to Resources so the owner has a starting inventory.
+    // Each unique room name becomes a ResourceCategory; each count unit becomes
+    // an individual Resource record (up to totalRooms per category, capped at 20).
+    if (rooms.length > 0) {
+      // Find or create an ACCOMMODATION ResourceType
+      let accommodationType = await this.prisma.resourceType.findFirst({
+        where: { name: { equals: 'Accommodation', mode: 'insensitive' } },
+      });
+      if (!accommodationType) {
+        accommodationType = await this.prisma.resourceType.create({
+          data: { code: 'ACCOMMODATION', name: 'Accommodation', description: 'Rooms and lodging units' },
+        });
+      }
+
+      for (const [idx, room] of rooms.entries()) {
+        const categoryCode = `ROOM-${(room.name || `TYPE-${idx + 1}`)
+          .toUpperCase()
+          .replace(/[^A-Z0-9]+/g, '-')
+          .slice(0, 20)}`;
+
+        const category = await this.prisma.resourceCategory.create({
+          data: {
+            hotelId:            hotel.id,
+            resourceTypeId:     accommodationType.id,
+            name:               room.name,
+            code:               categoryCode,
+            defaultBookingUnit: 'NIGHT',
+            defaultCapacity:    room.capacity,
+            isActive:           true,
+          },
+        });
+
+        // Create up to totalRooms individual resource records
+        const count = Math.min(room.totalRooms, 20);
+        for (let i = 1; i <= count; i++) {
+          await this.prisma.resource.create({
+            data: {
+              hotelId:               hotel.id,
+              resourceCategoryId:    category.id,
+              name:                  `${room.name} ${String(i).padStart(2, '0')}`,
+              code:                  `${categoryCode}-${String(i).padStart(3, '0')}`,
+              bookingUnit:           'NIGHT',
+              capacity:              room.capacity,
+              pricePerNight:         room.pricePerNight,
+              lifecycleStatus:       'ACTIVE',
+              operationalStatus:     'READY',
+              marketplaceVisibility: 'PRIVATE', // owner must explicitly publish
+              isBookable:            true,
+              attributes: {
+                bedConfiguration: room.bedType,
+                ...(room.bathroomType ? { bathroomType: room.bathroomType } : {}),
+                ...(room.sizeSqm      ? { sizeSqm: room.sizeSqm }           : {}),
+              },
+              ...(room.description ? { description: room.description } : {}),
+            },
+          });
+        }
+      }
+
+      this.logger.log(
+        `Created ${rooms.length} resource categories for hotel ${hotel.id} from application ${id}`,
+      );
+    }
 
     this.logger.log(`Application ${id} approved by admin ${adminId}. Hotel created: ${hotel.id}`);
     return hotel;

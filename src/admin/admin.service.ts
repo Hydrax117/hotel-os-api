@@ -172,10 +172,13 @@ export class AdminService {
         staff: { include: { user: true } },
         verification: true,
         subscription: true,
-        roomTypes: true,
         images: true,
         documents: true,
         amenities: { include: { amenity: true } },
+        resources: {
+          where: { lifecycleStatus: 'ACTIVE' },
+          include: { category: true, images: { where: { isPrimary: true }, take: 1 } },
+        },
         _count: { select: { reviews: true } },
       },
     });

@@ -380,7 +380,7 @@ export class RoomServiceService {
         items: { include: { menuItem: { select: { name: true, category: true } } } },
         venue: { select: { name: true, type: true } },
         payment: { select: { status: true } },
-        booking: { select: { reference: true, guestFirstName: true, guestLastName: true, roomType: { select: { name: true } } } },
+        booking: { select: { reference: true, guestFirstName: true, guestLastName: true, resource: { select: { name: true } } } },
       },
       orderBy: { createdAt: 'desc' },
     });
