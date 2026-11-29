@@ -5,7 +5,6 @@ import {
   IsEmail,
   IsArray,
   ValidateNested,
-  ArrayMinSize,
   IsBoolean,
   MinLength,
 } from 'class-validator';
@@ -136,8 +135,8 @@ export class CreateApplicationDto {
   documents!: ApplicationDocumentDto[];
 
   @IsArray()
-  @ArrayMinSize(1)
+  @IsOptional()
   @ValidateNested({ each: true })
   @Type(() => ApplicationRoomDto)
-  rooms!: ApplicationRoomDto[];
+  rooms?: ApplicationRoomDto[];
 }
