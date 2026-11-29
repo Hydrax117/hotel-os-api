@@ -1,5 +1,6 @@
 export type RoomAvailability = {
-  roomTypeId: string;
+  /** The Resource ID — all bookable inventory is resource-based. */
+  resourceId: string;
   name: string;
   bedType: string;
   capacity: number;
