@@ -22,6 +22,7 @@ import { ApiKeysModule } from './api-keys/api-keys.module.js';
 import { RoomServiceModule } from './room-service/room-service.module.js';
 import { PromotionsModule } from './promotions/promotions.module.js';
 import { ResourcesModule } from './resources/resources.module.js';
+import { DiscoveryModule } from './discovery/discovery.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -71,6 +72,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     RoomServiceModule,
     PromotionsModule,
     ResourcesModule,
+    DiscoveryModule,
   ],
   providers: [
     {
