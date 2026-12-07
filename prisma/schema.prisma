@@ -730,3 +730,21 @@ enum ServicePaymentStatus {
   SUCCESS
   FAILED
 }
+
+// ── Discovery survey (customer research) ─────────────────────────────────────
+// Stores responses from the public hotel-discovery survey hosted on the
+// traveler frontend. Written via the public /api/v1/discovery-responses
+// endpoint; read via the same endpoint with the x-admin-token header.
+
+model DiscoveryResponse {
+  id           String   @id @default(cuid())
+  propertyType String?  @map("property_type")
+  role         String?
+  contact      String?
+  roomCount    Int?     @map("room_count")
+  answers      Json
+  userAgent    String?  @map("user_agent")
+  submittedAt  DateTime @default(now()) @map("submitted_at") @db.Timestamptz(6)
+
+  @@map("discovery_responses")
+}
